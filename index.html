@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta name="theme-color" content="#111827">
+  <title>BRAINROT THIEF 3D</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js"}}
+  </script>
+</head>
+<body>
+  <div id="game">
+    <div class="topbar">
+      <div class="brand"><span class="brand-mark">B</span><div><strong>BRAINROT THIEF 3D</strong><small>EARLY ACCESS · v0.1</small></div></div>
+      <div class="stats"><span>🪙 <b id="coins">0</b></span><span>🏠 BASE <b>01</b></span><span class="online"><i></i> DEMO LOCAL</span></div>
+    </div>
+    <div class="help">WASD / FLECHAS: MOVER <b>·</b> ESPACIO: SALTAR <b>·</b> E: INTERACTUAR</div>
+    <div id="toast" role="status">¡Bienvenido! Acércate a una criatura y pulsa E.</div>
+    <div class="bottom">
+      <div class="mission"><small>OBJETIVO</small><strong id="objective">Encuentra criaturas y recoge monedas</strong></div>
+      <button id="adminBtn" class="admin-btn">⚙ ADMIN</button>
+    </div>
+    <div id="adminPanel" class="panel hidden">
+      <button id="closeAdmin" class="close">✕</button><h2>Panel de administrador</h2>
+      <p>Panel visual de prueba. Los permisos reales y las acciones online se conectarán al servidor seguro en una siguiente etapa.</p>
+      <div class="admin-row"><span>Estado del servidor</span><b>Prototipo local</b></div>
+      <div class="admin-row"><span>Eventos globales</span><b>Próximamente</b></div>
+      <div class="admin-row"><span>Gestión de jugadores</span><b>Próximamente</b></div>
+      <small class="warning">No hay autenticación ni privilegios reales en esta versión.</small>
+    </div>
+    <div class="mobile-controls" aria-label="Controles táctiles">
+      <div class="pad">
+        <button data-move="forward">▲</button>
+        <div><button data-move="left">◀</button><button data-move="back">▼</button><button data-move="right">▶</button></div>
+      </div>
+      <button id="jump" class="jump">SALTAR</button><button id="interact" class="interact">USAR</button>
+    </div>
+    <div id="loading">CARGANDO EL MUNDO…</div>
+  </div>
+  <script type="module" src="./game.js"></script>
+</body>
+</html>
