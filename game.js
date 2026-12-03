@@ -232,7 +232,7 @@ function creature(name,x,z,color,price,type) {
   labelTexture.colorSpace=THREE.SRGBColorSpace;
   const label=new THREE.Sprite(new THREE.SpriteMaterial({map:labelTexture,transparent:true,depthWrite:false}));
   label.scale.set(3.25,.82,1); label.position.set(0,2.85,0); scene.add(label);
-  creatures.push({group:g,name,price,owned:false,ring,label,laneZ:z,laneSpeed:.85+Math.random()*.22,type});
+  creatures.push({group:g,name,price,income:Math.max(1,Math.round(price/50)),owned:false,ring,label,laneZ:z,laneSpeed:.85+Math.random()*.22,type});
 }
 creature('BANANITO TURBO',0,-22,0xffdf37,50,'banana');
 creature('CAPYBARA CÓSMICO',0,-15,0x3bd7e8,100,'capy');
@@ -262,6 +262,7 @@ creatures.forEach((c, i) => {
     c.owned = true;
     c.group.position.set(basePositions[owned][0], .2, basePositions[owned][1]);
     c.group.scale.setScalar(.58);
+    c.label.visible=false;
     owned++;
   }
 });
@@ -300,7 +301,7 @@ function saveGame() {
 }
 function say(t){toast.textContent=t;toast.style.opacity='1';clearTimeout(say.timer);say.timer=setTimeout(()=>toast.style.opacity='0',2600)}
 function getNearbyCreature(maxDistance=3.4){let nearest=null,d=maxDistance;for(const c of creatures){if(c.owned)continue;const dist=player.position.distanceTo(c.group.position);if(dist<d){d=dist;nearest=c}}return nearest;}
-function interact(){const rival=rivalCrew.find(r=>!r.stolen&&player.position.distanceTo(r.group.position)<3.1);if(rival){rival.stolen=true;rival.group.position.set(-13.8+(owned%3)*1.35,.42,-5+Math.floor(owned/3)*1.25);rival.group.scale.setScalar(.58);owned++;balance+=25;coinLabel.textContent=balance;objective.textContent='Criaturas en tu base: '+owned+'/4';saveGame();say('¡Robaste '+rival.name+' de la base rival! +25 monedas');return;}const nearest=getNearbyCreature(3.1);if(nearest){if(balance>=nearest.price){balance-=nearest.price;nearest.owned=true;nearest.label.visible=false;owned++;nearest.group.position.set(-13.8+(owned%3)*1.35,.42,-5+Math.floor(owned/3)*1.25);nearest.group.scale.setScalar(.58);coinLabel.textContent=balance;saveGame();say('¡'+nearest.name+' ahora es tuyo!');objective.textContent='Criaturas en tu base: '+owned+'/4'}else say('Necesitas '+nearest.price+' monedas para comprar '+nearest.name)}else say('Acércate a una criatura para interactuar.')}
+function interact(){const rival=rivalCrew.find(r=>!r.stolen&&player.position.distanceTo(r.group.position)<3.1);if(rival){rival.stolen=true;rival.group.position.set(-13.8+((owned)%3)*1.35,.42,-5+Math.floor((owned)/3)*1.25);rival.group.scale.setScalar(.58);owned++;balance+=25;coinLabel.textContent=balance;objective.textContent='Criaturas en tu base: '+owned+'/4';saveGame();say('¡Robaste '+rival.name+' de la base rival! +25 monedas');return;}const nearest=getNearbyCreature(3.1);if(nearest){if(balance>=nearest.price){balance-=nearest.price;nearest.owned=true;nearest.label.visible=false;owned++;nearest.group.position.set(-13.8+((owned-1)%3)*1.35,.42,-5+Math.floor((owned-1)/3)*1.25);nearest.group.scale.setScalar(.58);coinLabel.textContent=balance;saveGame();say('¡'+nearest.name+' ahora es tuyo!');objective.textContent='Criaturas en tu base: '+owned+'/4'}else say('Necesitas '+nearest.price+' monedas para comprar '+nearest.name)}else say('Acércate a una criatura para interactuar.')}
 window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')interact();if(e.code==='Space'&&onGround){vertical=7;onGround=false}});
 window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 // Controles táctiles Android: capturar el puntero y soltar desde cualquier zona.
@@ -374,10 +375,10 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last
 }}
  for(const mark of beltMarks){mark.position.z+=dt*2.2;if(mark.position.z>5)mark.position.z=-25;}
  incomeClock+=dt;
- if(incomeClock>=1){const whole=Math.floor(incomeClock);incomeClock-=whole;const earned=owned*whole;balance+=earned;totalIncome+=earned;coinLabel.textContent=balance;if(incomeLabel)incomeLabel.textContent='+'+(owned)+' / s';if(earned>0)saveGame();}
+ if(incomeClock>=1){const whole=Math.floor(incomeClock);incomeClock-=whole;const rate=creatures.filter(c=>c.owned).reduce((sum,c)=>sum+c.income,0);const earned=rate*whole;balance+=earned;totalIncome+=earned;coinLabel.textContent=balance;if(incomeLabel)incomeLabel.textContent='+'+rate+' / s';if(earned>0)saveGame();}
  for(let i=coins.length-1;i>=0;i--){const c=coins[i];c.rotation.y+=dt*2;c.position.y=.8+Math.sin(now*.003+i)*.13;if(player.position.distanceTo(c.position)<1.25){scene.remove(c);coins.splice(i,1);collectedCoins.add(c.userData.coinId);balance+=10;coinLabel.textContent=balance;saveGame();say('+10 monedas')}}
  const nearbyCreature=getNearbyCreature();
- if(nearbyCreature){nearby.textContent=nearbyCreature.name+' · '+nearbyCreature.price+' MONEDAS · CINTA'nearby.classList.add('visible');interactButton.textContent='COMPRAR';}
+ if(nearbyCreature){nearby.textContent=nearbyCreature.name+' · '+nearbyCreature.price+' MONEDAS · CINTA';nearby.classList.add('visible');interactButton.textContent='COMPRAR';}
  else{nearby.classList.remove('visible');interactButton.textContent='USAR';}
  const target=new THREE.Vector3(player.position.x,player.position.y+2.1,player.position.z+7.2);camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(player.position.x,player.position.y+1,player.position.z-1);
  renderer.render(scene,camera)}
