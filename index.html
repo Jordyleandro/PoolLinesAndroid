@@ -17,6 +17,8 @@
       <div class="stats"><span>🪙 <b id="coins">0</b></span><span>🏠 BASE <b>01</b></span><span class="online"><i></i> DEMO LOCAL</span></div>
     </div>
     <div class="help">WASD / FLECHAS: MOVER <b>·</b> ESPACIO: SALTAR <b>·</b> E: INTERACTUAR</div>
+    <button id="accountBtn" class="account-btn">👤 CUENTA</button>
+    <div id="accountPanel" class="panel account-panel hidden"><button id="closeAccount" class="close">✕</button><h2>Tu cuenta</h2><p id="accountStatus">Inicia sesión para guardar tu progreso cuando conectemos el servidor.</p><button id="googleLogin" class="login-btn google">Continuar con Google / Gmail</button><button id="facebookLogin" class="login-btn facebook">Continuar con Facebook</button><button id="logoutBtn" class="login-btn logout hidden">Cerrar sesión</button><small id="authNotice" class="warning">Autenticación pendiente de configurar. No introduzcas contraseñas aquí.</small></div>
     <div id="toast" role="status">¡Bienvenido! Acércate a una criatura y pulsa E.</div>
     <div class="bottom">
       <div class="mission"><small>OBJETIVO</small><strong id="objective">Encuentra criaturas y recoge monedas</strong></div>
@@ -40,5 +42,6 @@
     <div id="loading">CARGANDO EL MUNDO…</div>
   </div>
   <script type="module" src="./game.js"></script>
+  <script type="module" src="./auth.js"></script>
 </body>
 </html>
