@@ -89,6 +89,22 @@ const player=new THREE.Group();scene.add(player);
 const body=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.72,4,8),mat(0x2563eb));body.position.y=.9;body.castShadow=true;player.add(body);
 const head=new THREE.Mesh(new THREE.SphereGeometry(.34,12,10),mat(0xffd4a3));head.position.y=1.65;head.castShadow=true;player.add(head);
 const hair=new THREE.Mesh(new THREE.SphereGeometry(.35,10,8),mat(0x3b2418));hair.scale.y=.48;hair.position.set(0,1.88,0);player.add(hair);
+// Brazos y piernas articulados para animar el movimiento.
+const limbMat=mat(0x2563eb), skinMat=mat(0xffd4a3), shoeMat=mat(0x172554);
+function makeLimb(x,y,length,material,width=.17){
+ const pivot=new THREE.Group(); pivot.position.set(x,y,0); player.add(pivot);
+ const mesh=new THREE.Mesh(new THREE.CapsuleGeometry(width,length,.0,8),material);
+ mesh.position.y=-length*.43; mesh.castShadow=true; pivot.add(mesh);
+ return pivot;
+}
+const leftArm=makeLimb(-.48,1.35,.58,skinMat,.13);
+const rightArm=makeLimb(.48,1.35,.58,skinMat,.13);
+const leftLeg=makeLimb(-.2,.55,.58,limbMat,.16);
+const rightLeg=makeLimb(.2,.55,.58,limbMat,.16);
+for(const leg of [leftLeg,rightLeg]){
+ const shoe=new THREE.Mesh(new THREE.BoxGeometry(.3,.16,.42),shoeMat);
+ shoe.position.set(0,-.5,.08); shoe.castShadow=true; leg.add(shoe);
+}
 player.position.set(0,0,8);
 
 const creatures=[];
@@ -219,7 +235,7 @@ coinPositions.forEach((pos, i) => {
   scene.add(c);
   coins.push(c);
 });
-const keys={};const joy={forward:false,back:false,left:false,right:false};let vertical=0,onGround=true;
+const keys={};const joy={forward:false,back:false,left:false,right:false,sprint:false};let vertical=0,onGround=true;
 const coinLabel=document.querySelector('#coins'),toast=document.querySelector('#toast'),objective=document.querySelector('#objective');
 coinLabel.textContent = balance;
 objective.textContent = 'Criaturas en tu base: ' + owned + '/4';
@@ -273,7 +289,21 @@ document.querySelector('#closeAdmin').onclick=()=>document.querySelector('#admin
 let last=performance.now();
 function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;
  let z=(keys.s||keys.arrowdown||joy.back?1:0)-(keys.w||keys.arrowup||joy.forward?1:0);let x=(keys.d||keys.arrowright||joy.right?1:0)-(keys.a||keys.arrowleft||joy.left?1:0);
- const dir=new THREE.Vector3(x,0,z);if(dir.lengthSq()>0){dir.normalize();player.position.addScaledVector(dir,7*dt);player.rotation.y=Math.atan2(dir.x,dir.z);}
+ const dir=new THREE.Vector3(x,0,z);
+ const moving=dir.lengthSq()>0;
+ const sprinting=!!(keys.shift||joy.sprint);
+ if(moving){
+  dir.normalize();
+  player.position.addScaledVector(dir,(sprinting?11:7)*dt);
+  player.rotation.y=Math.atan2(dir.x,dir.z);
+ }
+ const walkSwing=moving?Math.sin(now*(sprinting?.018:.012)):0;
+ leftArm.rotation.x=walkSwing*.72;
+ rightArm.rotation.x=-walkSwing*.72;
+ leftLeg.rotation.x=-walkSwing*.62;
+ rightLeg.rotation.x=walkSwing*.62;
+ body.position.y=.9+(moving?Math.abs(walkSwing)*.045:0);
+ head.position.y=1.65+(moving?Math.abs(walkSwing)*.025:0);
  player.position.x=THREE.MathUtils.clamp(player.position.x,-18,18);player.position.z=THREE.MathUtils.clamp(player.position.z,-30,18);
  vertical-=18*dt;player.position.y+=vertical*dt;if(player.position.y<=0){player.position.y=0;vertical=0;onGround=true}
  for(const c of creatures){if(!c.owned){c.group.position.y=.06+Math.sin(now*.002+c.group.position.x)*.12;c.group.rotation.y+=dt*.35;c.ring.rotation.z+=dt*.7; c.group.children.forEach(part=>{if(part.userData.spin)part.rotation.z+=dt*1.1;});}}
