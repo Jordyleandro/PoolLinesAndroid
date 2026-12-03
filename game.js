@@ -1,5 +1,10 @@
 import * as THREE from 'three';
 
+const SAVE_KEY = 'brainrot-thief-3d-save-v1';
+let savedState = {};
+try { savedState = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') || {}; } catch { savedState = {}; }
+const collectedCoins = new Set(Array.isArray(savedState.collectedCoins) ? savedState.collectedCoins : []);
+
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x91d8f5);
 scene.fog = new THREE.Fog(0x91d8f5, 28, 75);
@@ -40,12 +45,52 @@ creature('CAPYBARA GALÁCTICO',4,-5,0x9b6a43,100);
 creature('PATO NUCLEAR',-3,-12,0x65d8e8,150);
 creature('CACTUS VELOZ',3,-19,0x43b85a,200);
 
-const coins=[];const coinGeo=new THREE.TorusGeometry(.28,.09,8,18);
-for(let i=0;i<18;i++){const c=new THREE.Mesh(coinGeo,mat(0xffd43b,.3));c.position.set((Math.random()-.5)*10,.8,-24+Math.random()*37);c.castShadow=true;scene.add(c);coins.push(c)}
-let balance=0;let owned=0;const keys={};const joy={forward:false,back:false,left:false,right:false};let vertical=0,onGround=true;
+let balance = Number.isFinite(savedState.balance) ? Math.max(0, savedState.balance) : 0;
+let owned = 0;
+const savedCreatures = new Set(Array.isArray(savedState.ownedCreatures) ? savedState.ownedCreatures : []);
+const basePositions = [[-13.7,-5],[-12.5,-5],[-11.3,-5],[-13.7,-3.8]];
+creatures.forEach((c, i) => {
+  if (savedCreatures.has(c.name)) {
+    c.owned = true;
+    c.group.position.set(basePositions[owned][0], .2, basePositions[owned][1]);
+    c.group.scale.setScalar(.58);
+    owned++;
+  }
+});
+const coinPositions = [
+  [-3,.8,4],[3,.8,2],[-5,.8,-4],[5,.8,-8],[-2,.8,-10],[2,.8,-15],
+  [-6,.8,-18],[6,.8,-21],[0,.8,-24],[-4,.8,-27],[4,.8,-29],[-7,.8,-12],
+  [7,.8,-4],[-1,.8, -2],[1,.8,7],[-5,.8,10],[5,.8,12],[0,.8,-18]
+];
+const coins = [];
+const coinGeo = new THREE.TorusGeometry(.28,.09,8,18);
+coinPositions.forEach((pos, i) => {
+  if (collectedCoins.has(i)) return;
+  const c = new THREE.Mesh(coinGeo,mat(0xffd43b,.3));
+  c.position.set(...pos);
+  c.userData.coinId = i;
+  c.castShadow = true;
+  scene.add(c);
+  coins.push(c);
+});
+const keys={};const joy={forward:false,back:false,left:false,right:false};let vertical=0,onGround=true;
 const coinLabel=document.querySelector('#coins'),toast=document.querySelector('#toast'),objective=document.querySelector('#objective');
+coinLabel.textContent = balance;
+objective.textContent = 'Criaturas en tu base: ' + owned + '/4';
+function saveGame() {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      balance,
+      ownedCreatures: creatures.filter(c => c.owned).map(c => c.name),
+      collectedCoins: [...collectedCoins],
+      savedAt: Date.now()
+    }));
+  } catch (error) {
+    console.warn('No se pudo guardar el progreso local:', error);
+  }
+}
 function say(t){toast.textContent=t;toast.style.opacity='1';clearTimeout(say.timer);say.timer=setTimeout(()=>toast.style.opacity='0',2600)}
-function interact(){let nearest=null,d=2.4;for(const c of creatures){if(c.owned)continue;const dist=player.position.distanceTo(c.group.position);if(dist<d){d=dist;nearest=c}}if(nearest){if(balance>=nearest.price){balance-=nearest.price;nearest.owned=true;owned++;nearest.group.position.set(-13+(owned%3)*1.25,.2,-5+Math.floor(owned/3)*1.2);nearest.group.scale.setScalar(.58);coinLabel.textContent=balance;say('¡'+nearest.name+' ahora es tuyo!');objective.textContent='Criaturas en tu base: '+owned+'/4'}else say('Necesitas '+nearest.price+' monedas para comprar '+nearest.name)}else say('Acércate a una criatura para interactuar.')}
+function interact(){let nearest=null,d=2.4;for(const c of creatures){if(c.owned)continue;const dist=player.position.distanceTo(c.group.position);if(dist<d){d=dist;nearest=c}}if(nearest){if(balance>=nearest.price){balance-=nearest.price;nearest.owned=true;owned++;nearest.group.position.set(-13+(owned%3)*1.25,.2,-5+Math.floor(owned/3)*1.2);nearest.group.scale.setScalar(.58);coinLabel.textContent=balance;saveGame();say('¡'+nearest.name+' ahora es tuyo!');objective.textContent='Criaturas en tu base: '+owned+'/4'}else say('Necesitas '+nearest.price+' monedas para comprar '+nearest.name)}else say('Acércate a una criatura para interactuar.')}
 window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')interact();if(e.code==='Space'&&onGround){vertical=7;onGround=false}});
 window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 document.querySelectorAll('[data-move]').forEach(b=>{const k=b.dataset.move;b.addEventListener('pointerdown',e=>{e.preventDefault();joy[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>joy[k]=false))});
@@ -60,10 +105,11 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last
  player.position.x=THREE.MathUtils.clamp(player.position.x,-18,18);player.position.z=THREE.MathUtils.clamp(player.position.z,-30,18);
  vertical-=18*dt;player.position.y+=vertical*dt;if(player.position.y<=0){player.position.y=0;vertical=0;onGround=true}
  for(const c of creatures){if(!c.owned){c.group.position.y=.06+Math.sin(now*.002+c.group.position.x)*.12;c.group.rotation.y+=dt*.5;c.ring.rotation.z+=dt*.7}}
- for(let i=coins.length-1;i>=0;i--){const c=coins[i];c.rotation.y+=dt*2;c.position.y=.8+Math.sin(now*.003+i)*.13;if(player.position.distanceTo(c.position)<1.25){scene.remove(c);coins.splice(i,1);balance+=10;coinLabel.textContent=balance;say('+10 monedas')}}
+ for(let i=coins.length-1;i>=0;i--){const c=coins[i];c.rotation.y+=dt*2;c.position.y=.8+Math.sin(now*.003+i)*.13;if(player.position.distanceTo(c.position)<1.25){scene.remove(c);coins.splice(i,1);collectedCoins.add(c.userData.coinId);balance+=10;coinLabel.textContent=balance;saveGame();say('+10 monedas')}}
  const target=new THREE.Vector3(player.position.x,player.position.y+1.5,player.position.z+5.8);camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(player.position.x,player.position.y+1,player.position.z-1);
  renderer.render(scene,camera)}
 requestAnimationFrame(animate);
+addEventListener('pagehide', saveGame);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 document.querySelector('#loading').remove();
 say('¡Mundo listo! Recoge monedas y consigue criaturas.');
