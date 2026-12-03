@@ -218,7 +218,21 @@ function creature(name,x,z,color,price,type) {
   ring.position.y=.12;
   g.add(ring);
   scene.add(g);
-  creatures.push({group:g,name,price,owned:false,ring,laneZ:z,laneSpeed:.85+Math.random()*.22,type});
+  // Cartel flotante de nombre y precio, siempre sobre la criatura.
+  const labelCanvas=document.createElement('canvas');
+  labelCanvas.width=640; labelCanvas.height=160;
+  const ctx=labelCanvas.getContext('2d');
+  ctx.fillStyle='rgba(12,20,35,.94)';
+  ctx.beginPath(); ctx.roundRect(8,8,624,144,28); ctx.fill();
+  ctx.strokeStyle='#facc15'; ctx.lineWidth=7; ctx.stroke();
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.font='bold 34px Arial'; ctx.fillStyle='#ffffff'; ctx.fillText(name,320,55,580);
+  ctx.font='bold 38px Arial'; ctx.fillStyle='#fde047'; ctx.fillText('🪙 '+price,320,111);
+  const labelTexture=new THREE.CanvasTexture(labelCanvas);
+  labelTexture.colorSpace=THREE.SRGBColorSpace;
+  const label=new THREE.Sprite(new THREE.SpriteMaterial({map:labelTexture,transparent:true,depthWrite:false}));
+  label.scale.set(3.25,.82,1); label.position.set(0,2.85,0); scene.add(label);
+  creatures.push({group:g,name,price,owned:false,ring,label,laneZ:z,laneSpeed:.85+Math.random()*.22,type});
 }
 creature('BANANITO TURBO',0,-22,0xffdf37,50,'banana');
 creature('CAPYBARA CÓSMICO',0,-15,0x3bd7e8,100,'capy');
@@ -286,7 +300,7 @@ function saveGame() {
 }
 function say(t){toast.textContent=t;toast.style.opacity='1';clearTimeout(say.timer);say.timer=setTimeout(()=>toast.style.opacity='0',2600)}
 function getNearbyCreature(maxDistance=3.4){let nearest=null,d=maxDistance;for(const c of creatures){if(c.owned)continue;const dist=player.position.distanceTo(c.group.position);if(dist<d){d=dist;nearest=c}}return nearest;}
-function interact(){const rival=rivalCrew.find(r=>!r.stolen&&player.position.distanceTo(r.group.position)<3.1);if(rival){rival.stolen=true;rival.group.position.set(-13.8+(owned%3)*1.35,.42,-5+Math.floor(owned/3)*1.25);rival.group.scale.setScalar(.58);owned++;balance+=25;coinLabel.textContent=balance;objective.textContent='Criaturas en tu base: '+owned+'/4';saveGame();say('¡Robaste '+rival.name+' de la base rival! +25 monedas');return;}const nearest=getNearbyCreature(3.1);if(nearest){if(balance>=nearest.price){balance-=nearest.price;nearest.owned=true;owned++;nearest.group.position.set(-13.8+(owned%3)*1.35,.42,-5+Math.floor(owned/3)*1.25);nearest.group.scale.setScalar(.58);coinLabel.textContent=balance;saveGame();say('¡'+nearest.name+' ahora es tuyo!');objective.textContent='Criaturas en tu base: '+owned+'/4'}else say('Necesitas '+nearest.price+' monedas para comprar '+nearest.name)}else say('Acércate a una criatura para interactuar.')}
+function interact(){const rival=rivalCrew.find(r=>!r.stolen&&player.position.distanceTo(r.group.position)<3.1);if(rival){rival.stolen=true;rival.group.position.set(-13.8+(owned%3)*1.35,.42,-5+Math.floor(owned/3)*1.25);rival.group.scale.setScalar(.58);owned++;balance+=25;coinLabel.textContent=balance;objective.textContent='Criaturas en tu base: '+owned+'/4';saveGame();say('¡Robaste '+rival.name+' de la base rival! +25 monedas');return;}const nearest=getNearbyCreature(3.1);if(nearest){if(balance>=nearest.price){balance-=nearest.price;nearest.owned=true;nearest.label.visible=false;owned++;nearest.group.position.set(-13.8+(owned%3)*1.35,.42,-5+Math.floor(owned/3)*1.25);nearest.group.scale.setScalar(.58);coinLabel.textContent=balance;saveGame();say('¡'+nearest.name+' ahora es tuyo!');objective.textContent='Criaturas en tu base: '+owned+'/4'}else say('Necesitas '+nearest.price+' monedas para comprar '+nearest.name)}else say('Acércate a una criatura para interactuar.')}
 window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')interact();if(e.code==='Space'&&onGround){vertical=7;onGround=false}});
 window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 // Controles táctiles Android: capturar el puntero y soltar desde cualquier zona.
@@ -351,6 +365,8 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last
  if(c.laneZ>5)c.laneZ=-25;
  c.group.position.x=Math.sin(now*.001+c.price)*.12;
  c.group.position.z=c.laneZ;
+ c.label.position.set(c.group.position.x,3.18+Math.sin(now*.002+c.price)*.10,c.group.position.z);
+ c.label.visible=true;
  c.group.position.y=.34+Math.sin(now*.002+c.price)*.10;
  c.group.rotation.y=Math.sin(now*.001)*.08;
  c.ring.rotation.z+=dt*.7;
