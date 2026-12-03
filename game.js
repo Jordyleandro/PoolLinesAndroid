@@ -39,11 +39,104 @@ const hair=new THREE.Mesh(new THREE.SphereGeometry(.35,10,8),mat(0x3b2418));hair
 player.position.set(0,0,8);
 
 const creatures=[];
-function creature(name,x,z,color,price){const g=new THREE.Group();g.position.set(x,0,z);const core=new THREE.Mesh(new THREE.IcosahedronGeometry(.7,1),mat(color));core.position.y=.85;core.castShadow=true;g.add(core);const eyeMat=mat(0xffffff);for(const ex of [-.23,.23]){const e=new THREE.Mesh(new THREE.SphereGeometry(.11,8,8),eyeMat);e.position.set(ex,1.02,.55);g.add(e);const p=new THREE.Mesh(new THREE.SphereGeometry(.05,8,8),mat(0x111827));p.position.set(ex,1.02,.65);g.add(p)}const ring=new THREE.Mesh(new THREE.TorusGeometry(.85,.045,6,24),mat(0xfde047));ring.rotation.x=Math.PI/2;ring.position.y=.15;g.add(ring);scene.add(g);creatures.push({group:g,name,price,owned:false,ring});}
-creature('TURBO BANANITO',-4,1,0xffdf37,50);
-creature('CAPYBARA GALÁCTICO',4,-5,0x9b6a43,100);
-creature('PATO NUCLEAR',-3,-12,0x65d8e8,150);
-creature('CACTUS VELOZ',3,-19,0x43b85a,200);
+const creatureMaterials = {
+  yellow: mat(0xffd52a), yellowLight: mat(0xffed75), brown: mat(0x75401e),
+  cream: mat(0xe8c69a), creamLight: mat(0xf5dfbd), dark: mat(0x20202a),
+  cyan: mat(0x3bd7e8), blue: mat(0x2563eb), orange: mat(0xff842b),
+  white: mat(0xffffff), green: mat(0x239b52), greenLight: mat(0x4cc76a),
+  pink: mat(0xff6fb5), red: mat(0xd94b43), gold: mat(0xffdf55)
+};
+function addPart(parent, geometry, material, position, scale, rotation) {
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.position.set(...position);
+  if (scale) mesh.scale.set(...scale);
+  if (rotation) mesh.rotation.set(...rotation);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+function addEyes(parent, y, z, spacing=.2, size=.105) {
+  for (const x of [-spacing, spacing]) {
+    addPart(parent,new THREE.SphereGeometry(size,12,10),creatureMaterials.white,[x,y,z]);
+    addPart(parent,new THREE.SphereGeometry(size*.48,10,8),creatureMaterials.dark,[x,y,z+size*.72]);
+    addPart(parent,new THREE.SphereGeometry(size*.18,8,8),creatureMaterials.white,[x-size*.2,y+size*.22,z+size]);
+  }
+}
+function makeBanana(g) {
+  addPart(g,new THREE.CapsuleGeometry(.42,.92,8,14),creatureMaterials.yellow,[0,1.02,0],[.78,1.05,.72],[0,0,-.22]);
+  addPart(g,new THREE.ConeGeometry(.18,.42,10),creatureMaterials.brown,[-.2,1.94,.02],[1,1,1],[0,0,-.38]);
+  addPart(g,new THREE.ConeGeometry(.15,.28,10),creatureMaterials.brown,[.18,.18,0],[1,1,1],[0,0,Math.PI+.3]);
+  addPart(g,new THREE.CapsuleGeometry(.11,.45,4,8),creatureMaterials.yellowLight,[-.35,.52,.08],[.8,1,.7],[0,0,-.5]);
+  addPart(g,new THREE.CapsuleGeometry(.11,.45,4,8),creatureMaterials.yellowLight,[.35,.52,.08],[.8,1,.7],[0,0,.5]);
+  addEyes(g,1.25,.48,.17,.105);
+  addPart(g,new THREE.BoxGeometry(.18,.055,.04),creatureMaterials.dark,[0,.99,.57]);
+  for (const x of [-.25,.25]) addPart(g,new THREE.BoxGeometry(.22,.16,.34),creatureMaterials.blue,[x,.16,.08]);
+  addPart(g,new THREE.TorusGeometry(.24,.045,8,18),creatureMaterials.orange,[0,1.75,-.08],[1,1,1],[Math.PI/2,0,0]);
+}
+function makeCapybara(g) {
+  addPart(g,new THREE.SphereGeometry(.62,16,12),creatureMaterials.cream,[0,.78,0],[1.2,.82,1]);
+  addPart(g,new THREE.SphereGeometry(.43,16,12),creatureMaterials.creamLight,[0,1.35,.25],[.92,.9,.86]);
+  for (const x of [-.28,.28]) addPart(g,new THREE.SphereGeometry(.13,10,8),creatureMaterials.cream,[x,1.68,.2],[1,.75,.8]);
+  addPart(g,new THREE.SphereGeometry(.28,12,10),creatureMaterials.cream,[0,1.18,.58],[1,.72,.75]);
+  addPart(g,new THREE.SphereGeometry(.105,10,8),creatureMaterials.dark,[0,1.24,.79]);
+  addEyes(g,1.47,.58,.19,.085);
+  addPart(g,new THREE.SphereGeometry(.12,10,8),creatureMaterials.pink,[0,1.08,.77],[1,.45,.6]);
+  for (const x of [-.35,.35]) addPart(g,new THREE.CylinderGeometry(.09,.12,.35,8),creatureMaterials.cream,[x,.22,.02]);
+  const halo=addPart(g,new THREE.TorusGeometry(.82,.055,8,32),creatureMaterials.cyan,[0,1.9,0],[1,1,1],[Math.PI/2,0,0]);
+  halo.userData.spin=true;
+  addPart(g,new THREE.SphereGeometry(.13,10,8),creatureMaterials.gold,[.72,2.02,0]);
+  addPart(g,new THREE.SphereGeometry(.1,10,8),creatureMaterials.white,[-.68,1.98,0]);
+}
+function makeDuck(g) {
+  addPart(g,new THREE.SphereGeometry(.57,16,12),creatureMaterials.cyan,[0,.75,0],[1,.95,.9]);
+  addPart(g,new THREE.SphereGeometry(.39,14,12),creatureMaterials.cyan,[0,1.42,.12]);
+  addPart(g,new THREE.BoxGeometry(.48,.2,.35),creatureMaterials.orange,[0,1.25,.52]);
+  addEyes(g,1.5,.45,.18,.09);
+  for (const x of [-.55,.55]) addPart(g,new THREE.SphereGeometry(.28,12,10),creatureMaterials.blue,[x,.8,0],[1.2,.4,.75],[0,0,x<0?-.25:.25]);
+  addPart(g,new THREE.CylinderGeometry(.25,.32,.48,12),creatureMaterials.red,[0,.85,-.58],[1,1,1],[Math.PI/2,0,0]);
+  addPart(g,new THREE.SphereGeometry(.17,10,8),creatureMaterials.gold,[0,1.13,-.84]);
+  for (const x of [-.23,.23]) addPart(g,new THREE.BoxGeometry(.16,.12,.24),creatureMaterials.orange,[x,.15,.08]);
+  addPart(g,new THREE.TorusGeometry(.75,.04,8,24),creatureMaterials.gold,[0,.12,0],[1,1,1],[Math.PI/2,0,0]);
+}
+function makeCactus(g) {
+  addPart(g,new THREE.CylinderGeometry(.42,.5,1.45,12),creatureMaterials.green,[0,.95,0]);
+  addPart(g,new THREE.SphereGeometry(.42,12,10),creatureMaterials.green,[0,1.66,0],[1,.55,1]);
+  for (const side of [-1,1]) {
+    addPart(g,new THREE.CylinderGeometry(.14,.17,.58,10),creatureMaterials.green,[side*.53,.94,0],[1,1,1],[0,0,side*.72]);
+    addPart(g,new THREE.CylinderGeometry(.13,.15,.38,10),creatureMaterials.green,[side*.72,1.18,0],[1,1,1],[0,0,side*.15]);
+  }
+  addEyes(g,1.45,.39,.18,.09);
+  addPart(g,new THREE.BoxGeometry(.2,.045,.035),creatureMaterials.dark,[0,1.19,.48]);
+  for (let i=0;i<9;i++) {
+    const a=i*Math.PI*2/9;
+    addPart(g,new THREE.ConeGeometry(.035,.16,5),creatureMaterials.cream,[Math.cos(a)*.43, .85+(i%3)*.35, Math.sin(a)*.43],[1,1,1],[Math.cos(a)*.8,0,Math.sin(a)*.8]);
+  }
+  addPart(g,new THREE.SphereGeometry(.22,10,8),creatureMaterials.pink,[0,1.98,0]);
+  for (let i=0;i<5;i++) {
+    const a=i*Math.PI*2/5;
+    addPart(g,new THREE.SphereGeometry(.12,8,8),creatureMaterials.pink,[Math.cos(a)*.2,1.98+Math.sin(a)*.2,0]);
+  }
+  addPart(g,new THREE.SphereGeometry(.09,8,8),creatureMaterials.gold,[0,1.98,.12]);
+}
+function creature(name,x,z,color,price,type) {
+  const g=new THREE.Group();
+  g.position.set(x,0,z);
+  if(type==='banana') makeBanana(g);
+  if(type==='capy') makeCapybara(g);
+  if(type==='duck') makeDuck(g);
+  if(type==='cactus') makeCactus(g);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.85,.045,8,28),mat(color));
+  ring.rotation.x=Math.PI/2;
+  ring.position.y=.12;
+  g.add(ring);
+  scene.add(g);
+  creatures.push({group:g,name,price,owned:false,ring});
+}
+creature('BANANITO TURBO',-4,1,0xffdf37,50,'banana');
+creature('CAPYBARA CÓSMICO',4,-5,0x3bd7e8,100,'capy');
+creature('PATO REACTOR',-3,-12,0x65d8e8,150,'duck');
+creature('CACTUS VELOZ',3,-19,0xff6fb5,200,'cactus');
 
 let balance = Number.isFinite(savedState.balance) ? Math.max(0, savedState.balance) : 0;
 let owned = 0;
@@ -104,7 +197,7 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last
  const dir=new THREE.Vector3(x,0,z);if(dir.lengthSq()>0){dir.normalize();player.position.addScaledVector(dir,7*dt);player.rotation.y=Math.atan2(dir.x,dir.z)}
  player.position.x=THREE.MathUtils.clamp(player.position.x,-18,18);player.position.z=THREE.MathUtils.clamp(player.position.z,-30,18);
  vertical-=18*dt;player.position.y+=vertical*dt;if(player.position.y<=0){player.position.y=0;vertical=0;onGround=true}
- for(const c of creatures){if(!c.owned){c.group.position.y=.06+Math.sin(now*.002+c.group.position.x)*.12;c.group.rotation.y+=dt*.5;c.ring.rotation.z+=dt*.7}}
+ for(const c of creatures){if(!c.owned){c.group.position.y=.06+Math.sin(now*.002+c.group.position.x)*.12;c.group.rotation.y+=dt*.35;c.ring.rotation.z+=dt*.7; c.group.children.forEach(part=>{if(part.userData.spin)part.rotation.z+=dt*1.1;});}}
  for(let i=coins.length-1;i>=0;i--){const c=coins[i];c.rotation.y+=dt*2;c.position.y=.8+Math.sin(now*.003+i)*.13;if(player.position.distanceTo(c.position)<1.25){scene.remove(c);coins.splice(i,1);collectedCoins.add(c.userData.coinId);balance+=10;coinLabel.textContent=balance;saveGame();say('+10 monedas')}}
  const target=new THREE.Vector3(player.position.x,player.position.y+1.5,player.position.z+5.8);camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(player.position.x,player.position.y+1,player.position.z-1);
  renderer.render(scene,camera)}
