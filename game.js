@@ -239,7 +239,33 @@ function say(t){toast.textContent=t;toast.style.opacity='1';clearTimeout(say.tim
 function interact(){let nearest=null,d=2.4;for(const c of creatures){if(c.owned)continue;const dist=player.position.distanceTo(c.group.position);if(dist<d){d=dist;nearest=c}}if(nearest){if(balance>=nearest.price){balance-=nearest.price;nearest.owned=true;owned++;nearest.group.position.set(-13+(owned%3)*1.25,.2,-5+Math.floor(owned/3)*1.2);nearest.group.scale.setScalar(.58);coinLabel.textContent=balance;saveGame();say('¡'+nearest.name+' ahora es tuyo!');objective.textContent='Criaturas en tu base: '+owned+'/4'}else say('Necesitas '+nearest.price+' monedas para comprar '+nearest.name)}else say('Acércate a una criatura para interactuar.')}
 window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')interact();if(e.code==='Space'&&onGround){vertical=7;onGround=false}});
 window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-document.querySelectorAll('[data-move]').forEach(b=>{const k=b.dataset.move;b.addEventListener('pointerdown',e=>{e.preventDefault();joy[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>joy[k]=false))});
+// Controles táctiles Android: capturar el puntero y soltar desde cualquier zona.
+const moveButtons = document.querySelectorAll('[data-move]');
+moveButtons.forEach(button => {
+  const direction = button.dataset.move;
+  button.addEventListener('pointerdown', event => {
+    event.preventDefault();
+    joy[direction] = true;
+    try { button.setPointerCapture(event.pointerId); } catch {}
+  });
+  button.addEventListener('contextmenu', event => event.preventDefault());
+});
+function releaseMovement(event) {
+  moveButtons.forEach(button => {
+    if (button.hasPointerCapture?.(event.pointerId)) {
+      try { button.releasePointerCapture(event.pointerId); } catch {}
+    }
+  });
+  Object.keys(joy).forEach(direction => { joy[direction] = false; });
+}
+window.addEventListener('pointerup', releaseMovement);
+window.addEventListener('pointercancel', releaseMovement);
+window.addEventListener('blur', () => {
+  Object.keys(joy).forEach(direction => { joy[direction] = false; });
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) Object.keys(joy).forEach(direction => { joy[direction] = false; });
+});
 document.querySelector('#jump').addEventListener('pointerdown',()=>{if(onGround){vertical=7;onGround=false}});
 document.querySelector('#interact').addEventListener('pointerdown',interact);
 document.querySelector('#adminBtn').onclick=()=>document.querySelector('#adminPanel').classList.remove('hidden');
