@@ -49,7 +49,40 @@ function basePad(x,z,color){
  const rim=new THREE.Mesh(new THREE.BoxGeometry(7.45,.12,7.25),mat(0xffffff,.5));
  rim.position.set(x,.055,z); scene.add(rim); pad.position.y=.22; rim.position.y=.08;
 }
+
 basePad(-13,-5,0x4c9ce8); basePad(13,-5,0xf28b48);
+// Zonas de base claramente visibles, con letreros y portales decorativos
+function sign(x,z,label,color){
+ const board=block(x,2.35,z,4.8,.9,.18,mat(color,.42));
+ const postMat=mat(0x3b2b24);
+ block(x-1.85,1.05,z,.16,2.1,.16,postMat); block(x+1.85,1.05,z,.16,2.1,.16,postMat);
+ const canvas=document.createElement('canvas'); canvas.width=512; canvas.height=128;
+ const ctx=canvas.getContext('2d'); ctx.fillStyle='#101827'; ctx.fillRect(0,0,512,128);
+ ctx.font='bold 54px Arial'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='#ffffff'; ctx.fillText(label,256,65);
+ const tex=new THREE.CanvasTexture(canvas); tex.colorSpace=THREE.SRGBColorSpace;
+ const face=new THREE.Mesh(new THREE.PlaneGeometry(4.5,.72),new THREE.MeshBasicMaterial({map:tex,transparent:true}));
+ face.position.set(x,2.35,z+.105); scene.add(face);
+}
+sign(-13,-8.7,'TU BASE',0x3b82f6); sign(13,-8.7,'BASE RIVAL',0xf97316);
+// Arcos de energía y luces alrededor de las bases
+function portal(x,z,color){
+ const glow= new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:1.1,roughness:.3});
+ for(const side of [-1,1]){
+  const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.16,.22,3.2,12),glow);
+  pillar.position.set(x+side*2.15,1.7,z); scene.add(pillar);
+ }
+ const top=new THREE.Mesh(new THREE.BoxGeometry(4.5,.2,.25),glow); top.position.set(x,3.25,z); scene.add(top);
+ const pad=new THREE.Mesh(new THREE.TorusGeometry(1.35,.07,10,40),glow);
+ pad.rotation.x=Math.PI/2; pad.position.set(x,.22,z+1.3); scene.add(pad);
+}
+portal(-13,-10,0x38bdf8); portal(13,-10,0xfb923c);
+// Faroles de jardín con luz visible
+for(const [x,z] of [[-6,-7],[6,-7],[-6,-17],[6,-17],[-10,5],[10,5]]){
+ block(x,1.35,z,.12,2.7,.12,mat(0x334155));
+ const lamp=new THREE.Mesh(new THREE.SphereGeometry(.24,12,10),new THREE.MeshStandardMaterial({color:0xfff1a6,emissive:0xffcf55,emissiveIntensity:1.5}));
+ lamp.position.set(x,2.8,z); scene.add(lamp);
+}
+
 for(let i=0;i<10;i++){const x=(i%2?1:-1)*(4.5+Math.random()*2);const z=-22+i*4.4;block(x,.15,z,1.4,.3,1.4,darkGrass)}
 // Jugador low-poly
 const player=new THREE.Group();scene.add(player);
@@ -213,13 +246,13 @@ document.querySelector('#adminBtn').onclick=()=>document.querySelector('#adminPa
 document.querySelector('#closeAdmin').onclick=()=>document.querySelector('#adminPanel').classList.add('hidden');
 let last=performance.now();
 function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;
- let z=(keys.s||keys.arrowdown||joy.back?1:0)-(keys.w||keys.arrowup||joy.forward?1:0);let x=(keys.d||keys.arrowright||joy.right?1:0)-(keys.a||keys.arrowleft||joy.left?1:0);
+ let z=(keys.w||keys.arrowup||joy.forward?1:0)-(keys.s||keys.arrowdown||joy.back?1:0);let x=(keys.d||keys.arrowright||joy.right?1:0)-(keys.a||keys.arrowleft||joy.left?1:0);
  const dir=new THREE.Vector3(x,0,z);if(dir.lengthSq()>0){dir.normalize();player.position.addScaledVector(dir,7*dt);player.rotation.y=Math.atan2(dir.x,dir.z);}
  player.position.x=THREE.MathUtils.clamp(player.position.x,-18,18);player.position.z=THREE.MathUtils.clamp(player.position.z,-30,18);
  vertical-=18*dt;player.position.y+=vertical*dt;if(player.position.y<=0){player.position.y=0;vertical=0;onGround=true}
  for(const c of creatures){if(!c.owned){c.group.position.y=.06+Math.sin(now*.002+c.group.position.x)*.12;c.group.rotation.y+=dt*.35;c.ring.rotation.z+=dt*.7; c.group.children.forEach(part=>{if(part.userData.spin)part.rotation.z+=dt*1.1;});}}
  for(let i=coins.length-1;i>=0;i--){const c=coins[i];c.rotation.y+=dt*2;c.position.y=.8+Math.sin(now*.003+i)*.13;if(player.position.distanceTo(c.position)<1.25){scene.remove(c);coins.splice(i,1);collectedCoins.add(c.userData.coinId);balance+=10;coinLabel.textContent=balance;saveGame();say('+10 monedas')}}
- const target=new THREE.Vector3(player.position.x,player.position.y+1.5,player.position.z+5.8);camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(player.position.x,player.position.y+1,player.position.z-1);
+ const target=new THREE.Vector3(player.position.x,player.position.y+2.1,player.position.z+7.2);camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(player.position.x,player.position.y+1,player.position.z-1);
  renderer.render(scene,camera)}
 requestAnimationFrame(animate);
 addEventListener('pagehide', saveGame);
