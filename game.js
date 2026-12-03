@@ -8,13 +8,15 @@ const collectedCoins = new Set(Array.isArray(savedState.collectedCoins) ? savedS
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x91d8f5);
 scene.fog = new THREE.Fog(0x91d8f5, 28, 75);
-const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, .1, 120);
+const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, .1, 140);
 const renderer = new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
 document.querySelector('#game').prepend(renderer.domElement);
 
 scene.add(new THREE.HemisphereLight(0xe8f7ff,0x557044,2));
@@ -23,13 +25,31 @@ const sun = new THREE.DirectionalLight(0xffffff,2.2); sun.position.set(-10,18,8)
 const mat=(color,roughness=.8)=>new THREE.MeshStandardMaterial({color,roughness});
 const grass=mat(0x72bd52), darkGrass=mat(0x4b963e), pathMat=mat(0xd6b77b), wood=mat(0x8b572e), roof=mat(0x6542a6), white=mat(0xffffff);
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(100,100),grass); floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; scene.add(floor);
-const path=new THREE.Mesh(new THREE.PlaneGeometry(8,70),pathMat); path.rotation.x=-Math.PI/2; path.position.set(0,.012,0); scene.add(path);
+const path=new THREE.Mesh(new THREE.PlaneGeometry(8,70),pathMat); path.rotation.x=-Math.PI/2; path.position.set(0,.012,0); path.receiveShadow=true; scene.add(path);
 function block(x,y,z,sx,sy,sz,material){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;}
+// Bordes luminosos y marcas que dan profundidad al camino
+const laneEdge=mat(0xf6d58a,.55), laneDash=mat(0xfff1c2,.65);
+for (const x of [-4.05,4.05]) {
+  const edge=new THREE.Mesh(new THREE.BoxGeometry(.09,.035,70),laneEdge);
+  edge.position.set(x,.045,0); scene.add(edge);
+}
+for(let z=-32;z<35;z+=5){
+  const dash=new THREE.Mesh(new THREE.BoxGeometry(.12,.025,2.2),laneDash);
+  dash.position.set(0,.05,z); scene.add(dash);
+}
 function tree(x,z){const trunk=block(x,.8,z,.45,1.6,.45,wood);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.25,1),mat(0x26834b));crown.position.set(x,2.1,z);crown.castShadow=true;scene.add(crown)}
 for(let i=0;i<28;i++){const z=-30+i*2.3;tree(-8-(i%3)*1.5,z);tree(8+(i%4)*1.3,z)}
 // Casas y bases
 function house(x,z,color){block(x,1.1,z,5,2.2,4,mat(color));const r=new THREE.Mesh(new THREE.ConeGeometry(3.8,2.1,4),roof);r.position.set(x,3.1,z);r.rotation.y=Math.PI/4;r.castShadow=true;scene.add(r);block(x,0.9,z-2.04,1.1,1.8,.12,wood);block(x+1.5,.5,z-2.08,.65,.65,.15,mat(0x60a5fa))}
 house(-13,-5,0x60a5fa);house(13,-5,0xf97316);
+// Plataformas de las bases
+function basePad(x,z,color){
+ const pad=new THREE.Mesh(new THREE.BoxGeometry(7.2,.28,7),mat(color,.62));
+ pad.position.set(x,.12,z); pad.castShadow=true; pad.receiveShadow=true; scene.add(pad);
+ const rim=new THREE.Mesh(new THREE.BoxGeometry(7.45,.12,7.25),mat(0xffffff,.5));
+ rim.position.set(x,.055,z); scene.add(rim); pad.position.y=.22; rim.position.y=.08;
+}
+basePad(-13,-5,0x4c9ce8); basePad(13,-5,0xf28b48);
 for(let i=0;i<10;i++){const x=(i%2?1:-1)*(4.5+Math.random()*2);const z=-22+i*4.4;block(x,.15,z,1.4,.3,1.4,darkGrass)}
 // Jugador low-poly
 const player=new THREE.Group();scene.add(player);
@@ -193,8 +213,8 @@ document.querySelector('#adminBtn').onclick=()=>document.querySelector('#adminPa
 document.querySelector('#closeAdmin').onclick=()=>document.querySelector('#adminPanel').classList.add('hidden');
 let last=performance.now();
 function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;
- let z=(keys.w||keys.arrowup||joy.forward?1:0)-(keys.s||keys.arrowdown||joy.back?1:0);let x=(keys.d||keys.arrowright||joy.right?1:0)-(keys.a||keys.arrowleft||joy.left?1:0);
- const dir=new THREE.Vector3(x,0,z);if(dir.lengthSq()>0){dir.normalize();player.position.addScaledVector(dir,7*dt);player.rotation.y=Math.atan2(dir.x,dir.z)}
+ let z=(keys.s||keys.arrowdown||joy.back?1:0)-(keys.w||keys.arrowup||joy.forward?1:0);let x=(keys.d||keys.arrowright||joy.right?1:0)-(keys.a||keys.arrowleft||joy.left?1:0);
+ const dir=new THREE.Vector3(x,0,z);if(dir.lengthSq()>0){dir.normalize();player.position.addScaledVector(dir,7*dt);player.rotation.y=Math.atan2(dir.x,dir.z); player.position.y=Math.max(player.position.y,0)+Math.sin(now*.018)*.025;}
  player.position.x=THREE.MathUtils.clamp(player.position.x,-18,18);player.position.z=THREE.MathUtils.clamp(player.position.z,-30,18);
  vertical-=18*dt;player.position.y+=vertical*dt;if(player.position.y<=0){player.position.y=0;vertical=0;onGround=true}
  for(const c of creatures){if(!c.owned){c.group.position.y=.06+Math.sin(now*.002+c.group.position.x)*.12;c.group.rotation.y+=dt*.35;c.ring.rotation.z+=dt*.7; c.group.children.forEach(part=>{if(part.userData.spin)part.rotation.z+=dt*1.1;});}}
