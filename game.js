@@ -246,7 +246,7 @@ document.querySelector('#adminBtn').onclick=()=>document.querySelector('#adminPa
 document.querySelector('#closeAdmin').onclick=()=>document.querySelector('#adminPanel').classList.add('hidden');
 let last=performance.now();
 function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;
- let z=(keys.w||keys.arrowup||joy.forward?1:0)-(keys.s||keys.arrowdown||joy.back?1:0);let x=(keys.d||keys.arrowright||joy.right?1:0)-(keys.a||keys.arrowleft||joy.left?1:0);
+ let z=(keys.s||keys.arrowdown||joy.back?1:0)-(keys.w||keys.arrowup||joy.forward?1:0);let x=(keys.d||keys.arrowright||joy.right?1:0)-(keys.a||keys.arrowleft||joy.left?1:0);
  const dir=new THREE.Vector3(x,0,z);if(dir.lengthSq()>0){dir.normalize();player.position.addScaledVector(dir,7*dt);player.rotation.y=Math.atan2(dir.x,dir.z);}
  player.position.x=THREE.MathUtils.clamp(player.position.x,-18,18);player.position.z=THREE.MathUtils.clamp(player.position.z,-30,18);
  vertical-=18*dt;player.position.y+=vertical*dt;if(player.position.y<=0){player.position.y=0;vertical=0;onGround=true}
