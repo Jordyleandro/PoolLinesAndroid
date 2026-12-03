@@ -272,7 +272,7 @@ function releaseMovement(event) {
       try { button.releasePointerCapture(event.pointerId); } catch {}
     }
   });
-  Object.keys(joy).forEach(direction => { joy[direction] = false; });
+  ['forward','back','left','right'].forEach(direction => { joy[direction] = false; });
 }
 window.addEventListener('pointerup', releaseMovement);
 window.addEventListener('pointercancel', releaseMovement);
@@ -303,7 +303,7 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last
   player.position.addScaledVector(dir,(sprinting?11:7)*dt);
   player.rotation.y=Math.atan2(dir.x,dir.z);
  }
- const walkSwing=moving?Math.sin(now*(sprinting?.018:.012)):0;
+ const walkSwing=moving?Math.sin(now * (sprinting ? .018 : .012)):0;
  leftArm.rotation.x=walkSwing*.72;
  rightArm.rotation.x=-walkSwing*.72;
  leftLeg.rotation.x=-walkSwing*.62;
