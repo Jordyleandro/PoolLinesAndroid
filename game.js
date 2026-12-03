@@ -84,6 +84,24 @@ for(const [x,z] of [[-6,-7],[6,-7],[-6,-17],[6,-17],[-10,5],[10,5]]){
 }
 
 for(let i=0;i<10;i++){const x=(i%2?1:-1)*(4.5+Math.random()*2);const z=-22+i*4.4;block(x,.15,z,1.4,.3,1.4,darkGrass)}
+
+// CINTA TRANSPORTADORA central: las criaturas desfilan para que puedas comprarlas.
+const beltMat=mat(0x263449,.48), beltTop=mat(0x111827,.35), beltRail=mat(0xfacc15,.4);
+block(0,.12,-10,5.8,.28,31,beltMat);
+block(0,.275,-10,5.35,.06,30,beltTop);
+for(const x of [-2.82,2.82]){
+ block(x,.48,-10,.18,.55,31,beltRail);
+ for(const z of [-24,-17,-10,-3,4]){
+  const roller=new THREE.Mesh(new THREE.CylinderGeometry(.23,.23,5.2,16),mat(0x64748b,.35));
+  roller.rotation.z=Math.PI/2;roller.position.set(x<0?x+.12:x-.12,.34,z);scene.add(roller);
+ }
+}
+const beltMarks=[];
+for(let z=-24;z<=4;z+=2.2){
+ const mark=new THREE.Mesh(new THREE.BoxGeometry(.18,.035,1.05),mat(0xf8fafc,.5));
+ mark.position.set(0,.32,z);scene.add(mark);beltMarks.push(mark);
+}
+
 // Jugador low-poly
 const player=new THREE.Group();scene.add(player);
 const body=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.72,4,8),mat(0x2563eb));body.position.y=.9;body.castShadow=true;player.add(body);
@@ -200,15 +218,18 @@ function creature(name,x,z,color,price,type) {
   ring.position.y=.12;
   g.add(ring);
   scene.add(g);
-  creatures.push({group:g,name,price,owned:false,ring});
+  creatures.push({group:g,name,price,owned:false,ring,laneZ:z,laneSpeed:.85+Math.random()*.22,type});
 }
-creature('BANANITO TURBO',-4,1,0xffdf37,50,'banana');
-creature('CAPYBARA CÓSMICO',4,-5,0x3bd7e8,100,'capy');
-creature('PATO REACTOR',-3,-12,0x65d8e8,150,'duck');
-creature('CACTUS VELOZ',3,-19,0xff6fb5,200,'cactus');
+creature('BANANITO TURBO',0,-22,0xffdf37,50,'banana');
+creature('CAPYBARA CÓSMICO',0,-15,0x3bd7e8,100,'capy');
+creature('PATO REACTOR',0,-8,0x65d8e8,150,'duck');
+creature('CACTUS VELOZ',0,-1,0xff6fb5,200,'cactus');
 
 let balance = Number.isFinite(savedState.balance) ? Math.max(0, savedState.balance) : 0;
 let owned = 0;
+let incomeClock=0;
+let totalIncome=0;
+const incomeLabel=document.querySelector('#income');
 const savedCreatures = new Set(Array.isArray(savedState.ownedCreatures) ? savedState.ownedCreatures : []);
 const basePositions = [[-13.7,-5],[-12.5,-5],[-11.3,-5],[-13.7,-3.8]];
 creatures.forEach((c, i) => {
@@ -254,7 +275,7 @@ function saveGame() {
 }
 function say(t){toast.textContent=t;toast.style.opacity='1';clearTimeout(say.timer);say.timer=setTimeout(()=>toast.style.opacity='0',2600)}
 function getNearbyCreature(maxDistance=3.4){let nearest=null,d=maxDistance;for(const c of creatures){if(c.owned)continue;const dist=player.position.distanceTo(c.group.position);if(dist<d){d=dist;nearest=c}}return nearest;}
-function interact(){const nearest=getNearbyCreature(2.4);if(nearest){if(balance>=nearest.price){balance-=nearest.price;nearest.owned=true;owned++;nearest.group.position.set(-13+(owned%3)*1.25,.2,-5+Math.floor(owned/3)*1.2);nearest.group.scale.setScalar(.58);coinLabel.textContent=balance;saveGame();say('¡'+nearest.name+' ahora es tuyo!');objective.textContent='Criaturas en tu base: '+owned+'/4'}else say('Necesitas '+nearest.price+' monedas para comprar '+nearest.name)}else say('Acércate a una criatura para interactuar.')}
+function interact(){const nearest=getNearbyCreature(3.1);if(nearest){if(balance>=nearest.price){balance-=nearest.price;nearest.owned=true;owned++;nearest.group.position.set(-13.8+(owned%3)*1.35,.42,-5+Math.floor(owned/3)*1.25);nearest.group.scale.setScalar(.58);coinLabel.textContent=balance;saveGame();say('¡'+nearest.name+' ahora es tuyo!');objective.textContent='Criaturas en tu base: '+owned+'/4'}else say('Necesitas '+nearest.price+' monedas para comprar '+nearest.name)}else say('Acércate a una criatura para interactuar.')}
 window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')interact();if(e.code==='Space'&&onGround){vertical=7;onGround=false}});
 window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 // Controles táctiles Android: capturar el puntero y soltar desde cualquier zona.
@@ -314,10 +335,22 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last
  head.position.y=1.65+(moving?Math.abs(walkSwing)*.025:0);
  player.position.x=THREE.MathUtils.clamp(player.position.x,-18,18);player.position.z=THREE.MathUtils.clamp(player.position.z,-30,18);
  vertical-=18*dt;player.position.y+=vertical*dt;if(player.position.y<=0){player.position.y=0;vertical=0;onGround=true}
- for(const c of creatures){if(!c.owned){c.group.position.y=.06+Math.sin(now*.002+c.group.position.x)*.12;c.group.rotation.y+=dt*.35;c.ring.rotation.z+=dt*.7; c.group.children.forEach(part=>{if(part.userData.spin)part.rotation.z+=dt*1.1;});}}
+ for(const c of creatures){if(!c.owned){
+ c.laneZ+=c.laneSpeed*dt;
+ if(c.laneZ>5)c.laneZ=-25;
+ c.group.position.x=Math.sin(now*.001+c.price)*.12;
+ c.group.position.z=c.laneZ;
+ c.group.position.y=.34+Math.sin(now*.002+c.price)*.10;
+ c.group.rotation.y=Math.sin(now*.001)*.08;
+ c.ring.rotation.z+=dt*.7;
+ c.group.children.forEach(part=>{if(part.userData.spin)part.rotation.z+=dt*1.1;});
+}}
+ for(const mark of beltMarks){mark.position.z+=dt*2.2;if(mark.position.z>5)mark.position.z=-25;}
+ incomeClock+=dt;
+ if(incomeClock>=1){const whole=Math.floor(incomeClock);incomeClock-=whole;const earned=owned*whole;balance+=earned;totalIncome+=earned;coinLabel.textContent=balance;if(incomeLabel)incomeLabel.textContent='+'+(owned)+' / s';if(earned>0)saveGame();}
  for(let i=coins.length-1;i>=0;i--){const c=coins[i];c.rotation.y+=dt*2;c.position.y=.8+Math.sin(now*.003+i)*.13;if(player.position.distanceTo(c.position)<1.25){scene.remove(c);coins.splice(i,1);collectedCoins.add(c.userData.coinId);balance+=10;coinLabel.textContent=balance;saveGame();say('+10 monedas')}}
  const nearbyCreature=getNearbyCreature();
- if(nearbyCreature){nearby.textContent=nearbyCreature.name+' · '+nearbyCreature.price+' MONEDAS';nearby.classList.add('visible');interactButton.textContent='COMPRAR';}
+ if(nearbyCreature){nearby.textContent=nearbyCreature.name+' · '+nearbyCreature.price+' MONEDAS · CINTA'nearby.classList.add('visible');interactButton.textContent='COMPRAR';}
  else{nearby.classList.remove('visible');interactButton.textContent='USAR';}
  const target=new THREE.Vector3(player.position.x,player.position.y+2.1,player.position.z+7.2);camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(player.position.x,player.position.y+1,player.position.z-1);
  renderer.render(scene,camera)}
