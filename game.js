@@ -237,6 +237,7 @@ coinPositions.forEach((pos, i) => {
 });
 const keys={};const joy={forward:false,back:false,left:false,right:false,sprint:false};let vertical=0,onGround=true;
 const coinLabel=document.querySelector('#coins'),toast=document.querySelector('#toast'),objective=document.querySelector('#objective');
+const nearby=document.querySelector('#nearby'),interactButton=document.querySelector('#interact');
 coinLabel.textContent = balance;
 objective.textContent = 'Criaturas en tu base: ' + owned + '/4';
 function saveGame() {
@@ -252,7 +253,8 @@ function saveGame() {
   }
 }
 function say(t){toast.textContent=t;toast.style.opacity='1';clearTimeout(say.timer);say.timer=setTimeout(()=>toast.style.opacity='0',2600)}
-function interact(){let nearest=null,d=2.4;for(const c of creatures){if(c.owned)continue;const dist=player.position.distanceTo(c.group.position);if(dist<d){d=dist;nearest=c}}if(nearest){if(balance>=nearest.price){balance-=nearest.price;nearest.owned=true;owned++;nearest.group.position.set(-13+(owned%3)*1.25,.2,-5+Math.floor(owned/3)*1.2);nearest.group.scale.setScalar(.58);coinLabel.textContent=balance;saveGame();say('¡'+nearest.name+' ahora es tuyo!');objective.textContent='Criaturas en tu base: '+owned+'/4'}else say('Necesitas '+nearest.price+' monedas para comprar '+nearest.name)}else say('Acércate a una criatura para interactuar.')}
+function getNearbyCreature(maxDistance=3.4){let nearest=null,d=maxDistance;for(const c of creatures){if(c.owned)continue;const dist=player.position.distanceTo(c.group.position);if(dist<d){d=dist;nearest=c}}return nearest;}
+function interact(){const nearest=getNearbyCreature(2.4);if(nearest){if(balance>=nearest.price){balance-=nearest.price;nearest.owned=true;owned++;nearest.group.position.set(-13+(owned%3)*1.25,.2,-5+Math.floor(owned/3)*1.2);nearest.group.scale.setScalar(.58);coinLabel.textContent=balance;saveGame();say('¡'+nearest.name+' ahora es tuyo!');objective.textContent='Criaturas en tu base: '+owned+'/4'}else say('Necesitas '+nearest.price+' monedas para comprar '+nearest.name)}else say('Acércate a una criatura para interactuar.')}
 window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')interact();if(e.code==='Space'&&onGround){vertical=7;onGround=false}});
 window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 // Controles táctiles Android: capturar el puntero y soltar desde cualquier zona.
@@ -314,6 +316,9 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last
  vertical-=18*dt;player.position.y+=vertical*dt;if(player.position.y<=0){player.position.y=0;vertical=0;onGround=true}
  for(const c of creatures){if(!c.owned){c.group.position.y=.06+Math.sin(now*.002+c.group.position.x)*.12;c.group.rotation.y+=dt*.35;c.ring.rotation.z+=dt*.7; c.group.children.forEach(part=>{if(part.userData.spin)part.rotation.z+=dt*1.1;});}}
  for(let i=coins.length-1;i>=0;i--){const c=coins[i];c.rotation.y+=dt*2;c.position.y=.8+Math.sin(now*.003+i)*.13;if(player.position.distanceTo(c.position)<1.25){scene.remove(c);coins.splice(i,1);collectedCoins.add(c.userData.coinId);balance+=10;coinLabel.textContent=balance;saveGame();say('+10 monedas')}}
+ const nearbyCreature=getNearbyCreature();
+ if(nearbyCreature){nearby.textContent=nearbyCreature.name+' · '+nearbyCreature.price+' MONEDAS';nearby.classList.add('visible');interactButton.textContent='COMPRAR';}
+ else{nearby.classList.remove('visible');interactButton.textContent='USAR';}
  const target=new THREE.Vector3(player.position.x,player.position.y+2.1,player.position.z+7.2);camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(player.position.x,player.position.y+1,player.position.z-1);
  renderer.render(scene,camera)}
 requestAnimationFrame(animate);
