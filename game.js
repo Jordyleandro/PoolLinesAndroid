@@ -284,6 +284,12 @@ document.addEventListener('visibilitychange', () => {
 });
 document.querySelector('#jump').addEventListener('pointerdown',()=>{if(onGround){vertical=7;onGround=false}});
 document.querySelector('#interact').addEventListener('pointerdown',interact);
+const sprintButton=document.querySelector('#sprint');
+sprintButton.addEventListener('click',()=>{
+ joy.sprint=!joy.sprint;
+ sprintButton.classList.toggle('active',joy.sprint);
+ sprintButton.textContent=joy.sprint?'CORRIENDO':'CORRER';
+});
 document.querySelector('#adminBtn').onclick=()=>document.querySelector('#adminPanel').classList.remove('hidden');
 document.querySelector('#closeAdmin').onclick=()=>document.querySelector('#adminPanel').classList.add('hidden');
 let last=performance.now();
