@@ -225,6 +225,17 @@ creature('CAPYBARA CÓSMICO',0,-15,0x3bd7e8,100,'capy');
 creature('PATO REACTOR',0,-8,0x65d8e8,150,'duck');
 creature('CACTUS VELOZ',0,-1,0xff6fb5,200,'cactus');
 
+const rivalCrew=[];
+[0,1].forEach((idx)=>{
+ const source=creatures[idx];
+ const copy=source.group.clone(true);
+ copy.position.set(13+(idx===0?-.85:.85),.42,-5+(idx===0?-.7:.7));
+ copy.scale.setScalar(.58);
+ scene.add(copy);
+ rivalCrew.push({group:copy,name:source.name,stolen:false});
+});
+
+
 let balance = Number.isFinite(savedState.balance) ? Math.max(0, savedState.balance) : 0;
 let owned = 0;
 let incomeClock=0;
@@ -275,7 +286,7 @@ function saveGame() {
 }
 function say(t){toast.textContent=t;toast.style.opacity='1';clearTimeout(say.timer);say.timer=setTimeout(()=>toast.style.opacity='0',2600)}
 function getNearbyCreature(maxDistance=3.4){let nearest=null,d=maxDistance;for(const c of creatures){if(c.owned)continue;const dist=player.position.distanceTo(c.group.position);if(dist<d){d=dist;nearest=c}}return nearest;}
-function interact(){const nearest=getNearbyCreature(3.1);if(nearest){if(balance>=nearest.price){balance-=nearest.price;nearest.owned=true;owned++;nearest.group.position.set(-13.8+(owned%3)*1.35,.42,-5+Math.floor(owned/3)*1.25);nearest.group.scale.setScalar(.58);coinLabel.textContent=balance;saveGame();say('¡'+nearest.name+' ahora es tuyo!');objective.textContent='Criaturas en tu base: '+owned+'/4'}else say('Necesitas '+nearest.price+' monedas para comprar '+nearest.name)}else say('Acércate a una criatura para interactuar.')}
+function interact(){const rival=rivalCrew.find(r=>!r.stolen&&player.position.distanceTo(r.group.position)<3.1);if(rival){rival.stolen=true;rival.group.visible=false;owned++;balance+=25;coinLabel.textContent=balance;objective.textContent='Criaturas en tu base: '+owned+'/4';saveGame();say('¡Robaste '+rival.name+' de la base rival! +25 monedas');return;}const nearest=getNearbyCreature(3.1);if(nearest){if(balance>=nearest.price){balance-=nearest.price;nearest.owned=true;owned++;nearest.group.position.set(-13.8+(owned%3)*1.35,.42,-5+Math.floor(owned/3)*1.25);nearest.group.scale.setScalar(.58);coinLabel.textContent=balance;saveGame();say('¡'+nearest.name+' ahora es tuyo!');objective.textContent='Criaturas en tu base: '+owned+'/4'}else say('Necesitas '+nearest.price+' monedas para comprar '+nearest.name)}else say('Acércate a una criatura para interactuar.')}
 window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')interact();if(e.code==='Space'&&onGround){vertical=7;onGround=false}});
 window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 // Controles táctiles Android: capturar el puntero y soltar desde cualquier zona.
